@@ -1,6 +1,4 @@
-# Proyecto_tunkuluchu
-
-Version 0.0.1
+# Proyecto_tunkuluchu (Version 0.0.1)
 
 # Tarjeta del Asesor: guía rápida
 
@@ -89,3 +87,4 @@ Deja los archivos en la carpeta `salida/`. `--por-asesor` genera un archivo por 
 - Pide a los asesores borrar la versión anterior cuando reciban la nueva.
 - Si más adelante necesitas control de acceso real (contraseña, revocar acceso), el siguiente paso sería publicarlo en un servidor con usuario y contraseña, usando el `datos.json`.
 
+**Full Changelog**: https://github.com/EmirBurgosPaz/Open_Source_Project_Manager/compare/v0.0.0...v0.0.1
