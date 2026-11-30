@@ -85,6 +85,6 @@ Deja los archivos en la carpeta `salida/`. `--por-asesor` genera un archivo por 
 
 - El HTML **no tiene contraseña**: quien tenga el archivo puede verlo. 
 
-**Full Changelog**: https://github.com/EmirBurgosPaz/Open_Source_Project_Manager/compare/v0.0.0...v0.1.0
+**Full Changelog**: https://github.com/EmirBurgosPaz/Proyecto_tunkuluchu/compare/v0.0.1...v0.1.0
 
 *** Read me estructurado con Claude
