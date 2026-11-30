@@ -40,7 +40,8 @@ El HTML muestra los SKUs cuyo precio cambió en la última semana, separados en 
 
 ## Modulo de actualización propia
 
+El modulo de update_files.py nos permite actualizar los datos de manera automatica de nuestro archivo de excel, por medio de la funcion refresh_all_connections
 
-
+**Punto importante, debido al excel y sus errores extraños, el modulo cierra cualquier instancia de excel abierto**
 
 **Full Changelog**: https://github.com/EmirBurgosPaz/Proyecto_tunkuluchu/compare/v0.0.1...v0.1.0
