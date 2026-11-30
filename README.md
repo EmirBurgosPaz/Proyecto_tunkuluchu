@@ -1,90 +1,48 @@
 # Proyecto_tunkuluchu (Version 0.1.0)
 
-# Tarjeta del Asesor: guía rápida
+# Cambios de Precio semanales
 
-Con esto conviertes tu Excel en **un solo archivo HTML** que mandas por WhatsApp o correo. El asesor lo abre en su tableta, **sin internet y sin hosting**.
+Siguiendo las observaciones del sistema original (Revisar los lanzamientos), mantenemos el pipeline presentado, pero reduciendo el scope, con la idea de mantener la propuesta inicial, el pipeline actual sigue los siguientes pasos:
 
-## Qué hay en la carpeta
+1. Convierte un archivo de excel en **un solo archivo HTML** 
+2. Fisicamente se revisan las promociones
+3. Se manda por WhatsApp o correo, y se abre **sin internet y sin hosting**.
+
+El HTML muestra los SKUs cuyo precio cambió en la última semana, separados en **Promociones**, **Bajaron** y **Subieron**.
+
+## Archivos necasarios:
 
 | Archivo | Para qué sirve |
 |---|---|
-| `datos_tarjeta_asesor.xlsx` | Plantilla de Excel con datos de ejemplo. Aquí capturas tu información. |
-| `convertidor.html` | **El convertidor sin instalar nada.** Ábrelo con Chrome o Edge en tu computadora. |
-| `convertidor.py` + `plantilla_tarjeta.html` | El mismo convertidor como script de Python (opcional, por si quieres automatizarlo). |
-| `ejemplo/tarjeta_asesor.html` | Resultado de ejemplo con todos los asesores. |
-| `ejemplo/tarjeta_AS-01.html` | Resultado de ejemplo de un solo asesor. |
-
-## Paso a paso (cada vez que actualices)
-
-1. Abre `datos_tarjeta_asesor.xlsx`, actualiza los datos y **guarda**.
-2. Abre `convertidor.html` (doble clic) y arrastra el Excel a la caja punteada.
-3. Revisa el resumen y los avisos (si hay un ID mal escrito, ahí te lo dice con la fila).
-4. Descarga:
-   - **tarjeta_asesor.html**: un archivo con todos los asesores, o
-   - **un archivo por asesor**: cada quien recibe solo **sus** clientes (recomendado, porque el crédito es información sensible).
-5. Manda el HTML por WhatsApp o correo. En la tableta se abre con el navegador (en WhatsApp: tocar el archivo → abrir con Chrome).
-
-La fecha de actualización aparece arriba en la tarjeta para que el asesor sepa si tiene la versión vigente.
+| `Consulta de sql interna de cambios de precios` | Trae solo los SKUs que cambiaron de precio en los últimos 7 días. |
+| `Archivo plantilla de excel` | Se cargan los resultados de la consulta de SQL y se señalan las promociones |
+| `convertidor.py` + `plantilla_cambios.html` | Convertidor de archivos con la idea de generar el archivo final de HTML. |
 
 ## Estructura del Excel
 
-Reglas generales: **no cambies los nombres de las hojas ni los encabezados** (fila 1). Puedes agregar o borrar filas libremente, usar fórmulas o pegar datos de tu sistema. Mayúsculas y acentos en los encabezados no importan.
-
-### Config
-| Dato | Valor |
-|---|---|
-| Empresa | Nombre que sale en el encabezado |
-| Fecha_Actualizacion | Fecha que verán los asesores. Si la dejas vacía, se usa la fecha en que conviertes. |
-
-### Asesores (una fila por asesor)
-`ID_Asesor` · `Nombre` · `Zona`
-
-### Clientes (una fila por cliente)
 | Columna | Qué poner |
 |---|---|
-| ID_Cliente | Clave única, ej. CLI-003 |
-| Nombre | Razón social o nombre comercial |
-| ID_Asesor | Debe existir en la hoja Asesores (la celda tiene lista desplegable) |
-| Linea_Credito | Línea total autorizada |
-| Credito_Usado | Saldo usado |
-| Credito_Vencido | Saldo vencido (0 si está al corriente) |
-| Dias_Vencido | Días de atraso. **Más de 30 muestra “Alerta crítica”.** |
-| Credito_Por_Vencer | Saldo próximo a vencer |
-| Dias_Por_Vencer | Días que faltan para el vencimiento |
+| SKU | Clave del artículo |
+| Descripcion | Nombre del artículo |
+| Precio_Antes | Precio de hace una semana |
+| Precio_Actual | Precio vigente |
+| Fecha_Cambio | Fecha de la última actualización (se muestra debajo del SKU) |
+| Direccion | SUBIO / BAJO. Solo para filtrar en Excel; el HTML lo calcula solo |
+| **Promocion** | **Sí** = va a la sección Promociones. Vacío o No = va a Bajaron o Subieron |
+| Categoria_Promo | Solo si es promoción. Lista desplegable (hoja Categorias), pero puedes escribir otra |
 
-El **crédito disponible** y el **% de utilización** se calculan solos (Línea − Usado).
+## Reglas del HTML
 
-### Top10_Cliente / Top10_Asesor
-Una fila por cliente (o por asesor). Columna A = ID, columnas `1` a `10` = productos en orden de ranking. Puedes dejar huecos al final si tiene menos de 10.
+- Los productos marcados como promoción salen **solo** en la sección Promociones (no se repiten en Bajaron/Subieron).
+- Bajaron y Subieron se ordenan del mayor al menor % de cambio.
+- Hay buscador por SKU o descripción, y filtros Todo / Promociones / Bajaron / Subieron (también al tocar los recuadros de arriba).
+- El convertidor avisa si un SKU está repetido, si tiene el mismo precio antes y ahora (no se incluye) o si está marcado como promoción pero subió.
 
-### Top10_Compania
-`Posicion` · `Producto` (10 filas, una lista para toda la empresa).
+## Modulo de actualización propia
 
-En la tarjeta se **resaltan en amarillo** los productos del cliente que también están en el Top del asesor o de la compañía.
 
-### Productos_Nuevos
-`SKU` · `Descripcion` · `Precio`
 
-### Promociones
-`Categoria` · `SKU` · `Descripcion` · `Precio_Antes` · `Precio_Actual`
-
-La categoría es texto libre (Básicas, Rompeprecios, Flash, Sabadazos…). Cada categoría distinta sale como una tarjeta con su botón de filtro. El **ahorro** ($ y %) se calcula solo.
-
-## Opción con Python (opcional)
-
-Solo si prefieres automatizarlo, por ejemplo para correrlo en tu servidor cada mañana:
-
-```
-pip install openpyxl
-python convertidor.py datos_tarjeta_asesor.xlsx --por-asesor --json
-```
-
-Deja los archivos en la carpeta `salida/`. `--por-asesor` genera un archivo por asesor y `--json` genera `datos.json`.
-
-## Sobre la seguridad de los datos de crédito
-
-- El HTML **no tiene contraseña**: quien tenga el archivo puede verlo. 
 
 **Full Changelog**: https://github.com/EmirBurgosPaz/Proyecto_tunkuluchu/compare/v0.0.1...v0.1.0
 
-*** Read me estructurado con Claude
+}
