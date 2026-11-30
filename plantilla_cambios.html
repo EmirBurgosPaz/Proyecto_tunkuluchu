@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cambios de Precio</title>
+<style>
+  :root{
+    --neg:#111214; --neg2:#1c1d21; --ama:#f5c400; --ama-s:#fff8d6;
+    --roj:#e0312b; --roj-s:#fdeceb; --ver:#16a34a; --ver-s:#e7f7ec;
+    --gris:#6b7280; --borde:#e5e7eb; --fondo:#f4f5f7; --blanco:#fff;
+    --rad:12px;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--fondo);color:var(--neg);font-size:15px}
+  .num{font-variant-numeric:tabular-nums}
+  header.top{background:var(--neg);color:#fff;display:flex;align-items:center;gap:12px;padding:10px 18px;border-bottom:3px solid var(--ama);flex-wrap:wrap}
+  .logo{background:var(--ama);color:var(--neg);font-weight:800;border-radius:8px;width:38px;height:38px;display:grid;place-items:center}
+  .ttl b{font-size:17px}.ttl small{display:block;color:#bbb;font-size:11px}
+  .chip{display:inline-block;font-size:10px;font-weight:700;border-radius:999px;padding:2px 8px;border:1px solid var(--ama);color:var(--ama);text-transform:uppercase;margin-left:6px;vertical-align:middle}
+  .btn-print{margin-left:auto;border:1px solid #555;background:transparent;color:#fff;border-radius:8px;padding:8px 12px;font-weight:600;cursor:pointer}
+  main{max-width:1200px;margin:0 auto;padding:16px}
+  .card{background:var(--blanco);border:1px solid var(--borde);border-radius:var(--rad);padding:14px}
+  .badge{display:inline-block;border-radius:999px;padding:2px 9px;font-size:11px;font-weight:700}
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+  .kpi{cursor:pointer;transition:.15s}
+  .kpi:hover{transform:translateY(-1px)}
+  .kpi.on{outline:3px solid var(--neg)}
+  .kpi .lbl{font-size:11px;font-weight:700;color:var(--gris);text-transform:uppercase}
+  .kpi .val{font-size:30px;font-weight:800;margin:6px 0 2px}
+  .kpi .pie{font-size:12px;color:var(--gris)}
+  .kpi.ver{background:var(--ver-s);border-color:#a7e3bb}.kpi.ver .val{color:var(--ver)}
+  .kpi.roj{background:var(--roj-s);border-color:#f3b2af}.kpi.roj .val{color:var(--roj)}
+  .kpi.ama{background:var(--ama-s);border-color:var(--ama)}.kpi.ama .val{color:#8a6d00}
+  .barra{display:flex;gap:10px;align-items:center;margin-top:14px;flex-wrap:wrap}
+  .barra input{flex:1;min-width:220px;padding:10px;border:1px solid var(--borde);border-radius:8px;font-size:15px;background:#fff}
+  .sec{display:flex;align-items:center;justify-content:space-between;margin:22px 0 10px;gap:8px;flex-wrap:wrap}
+  .sec h2{font-size:13px;text-transform:uppercase;margin:0;border-left:4px solid var(--ama);padding-left:8px}
+  .sec small{color:var(--gris);font-size:11px}
+  .chips{display:flex;gap:6px;flex-wrap:wrap}
+  .chips button{border:1px solid var(--borde);background:#fff;border-radius:999px;padding:6px 12px;font-size:12px;font-weight:600;cursor:pointer}
+  .chips button.on{background:var(--neg);color:#fff;border-color:var(--neg)}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th{background:var(--neg);color:#fff;text-align:left;font-size:10px;text-transform:uppercase;padding:8px;white-space:nowrap}
+  td{padding:8px;border-bottom:1px solid var(--borde);vertical-align:middle}
+  .r{text-align:right}
+  .mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px}
+  .gris{color:var(--gris)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:14px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}
+  .caja{border:2px solid var(--neg);border-radius:var(--rad);overflow:hidden;background:#fff}
+  .caja .ph{display:flex;justify-content:space-between;align-items:center;padding:10px;font-size:11px;color:var(--gris)}
+  .caja .ph .badge{font-size:12px;padding:3px 11px}
+  .caja .scroll{overflow-x:auto}
+  .caja td{padding:7px 8px;font-size:12px}.caja th{font-size:9px;padding:7px 8px}
+  .caja td.p{white-space:nowrap}
+  .tachado{text-decoration:line-through;color:#999}
+  .dif{display:inline-block;border:1px solid;border-radius:6px;padding:1px 5px;font-weight:700;white-space:nowrap}
+  .dif small{font-weight:400;font-size:10px}
+  .dif.baja{border-color:var(--ver);color:var(--ver);background:var(--ver-s)}
+  .dif.sube{border-color:var(--roj);color:var(--roj);background:var(--roj-s)}
+  .tagpromo{display:inline-block;background:var(--ama);color:var(--neg);font-size:9px;font-weight:800;border-radius:4px;padding:1px 5px;margin-left:4px;vertical-align:middle}
+  .vacio{color:var(--gris);text-align:center;padding:16px;font-size:13px}
+  footer{text-align:center;color:var(--gris);font-size:12px;padding:20px}
+  .oculto{display:none!important}
+  @media (max-width:900px){.kpis{grid-template-columns:1fr 1fr}.grid2{grid-template-columns:1fr}}
+  @media (max-width:420px){.grid{grid-template-columns:1fr}.kpi .val{font-size:24px}}
+  @media print{
+    .btn-print,.barra,.chips{display:none!important}
+    body{background:#fff}.caja,.card{break-inside:avoid}
+    *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="logo">$</div>
+  <div class="ttl"><b>Cambios de Precio</b><span class="chip" id="empresa"></span>
+    <small><span id="periodo"></span> · <span id="actualizado"></span></small></div>
+  <button class="btn-print" onclick="window.print()">Imprimir</button>
+</header>
+
+<main>
+  <section class="kpis" id="kpis"></section>
+
+  <div class="barra">
+    <input type="search" id="buscar" placeholder="Buscar SKU o descripción…">
+    <div class="chips" id="chipsVista"></div>
+  </div>
+
+  <div id="bloquePromos">
+    <div class="sec"><h2>Promociones</h2><div class="chips" id="chipsPromo"></div></div>
+    <section class="grid" id="promos"></section>
+  </div>
+
+  <div id="bloqueCambios">
+    <div class="sec"><h2>Cambios de precio de la semana</h2><small>Precio de mayoreo · ordenado por % de cambio</small></div>
+    <section class="grid2">
+      <div id="cajaBajaron"></div>
+      <div id="cajaSubieron"></div>
+    </section>
+  </div>
+
+  <footer>Información para uso interno · Datos actualizados: <b id="actualizado2"></b></footer>
+</main>
+
+<script id="datos" type="application/json">/*__DATOS__*/</script>
+<script>
+(function(){
+  var D = JSON.parse(document.getElementById('datos').textContent);
+  var $ = function(id){return document.getElementById(id)};
+  var fmt = new Intl.NumberFormat('es-MX',{style:'currency',currency:'MXN'});
+  var m = function(v){return fmt.format(Number(v)||0)};
+  var esc = function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
+  var norm = function(s){return String(s||'').normalize('NFKD').replace(/[̀-ͯ]/g,'').trim().toLowerCase()};
+  var COLORES = ['#111214','#f5c400','#e0312b','#16a34a','#2563eb','#7c3aed'];
+
+  $('empresa').textContent = D.empresa || 'Comercial';
+  $('periodo').textContent = D.periodo || 'Últimos 7 días';
+  $('actualizado').textContent = 'Actualizado: ' + (D.actualizado||'');
+  $('actualizado2').textContent = D.actualizado||'';
+
+  var items = (D.items||[]).map(function(p){
+    var dif = (+p.ahora||0)-(+p.antes||0);
+    p.dif = dif; p.pct = +p.antes>0 ? dif/p.antes*100 : 0;
+    p.dir = dif>0 ? 'sube' : 'baja';
+    return p;
+  });
+  var promos = items.filter(function(p){return p.promo});
+  var bajaron = items.filter(function(p){return !p.promo && p.dir==='baja'});
+  var subieron = items.filter(function(p){return !p.promo && p.dir==='sube'});
+  var cats = []; promos.forEach(function(p){ if(cats.indexOf(p.cat)<0) cats.push(p.cat) });  // orden del Excel
+  var porPct = function(a,b){return Math.abs(b.pct)-Math.abs(a.pct)};
+  bajaron.sort(porPct); subieron.sort(porPct); promos.sort(porPct);
+  var vista = 'todos', filtroCat = 'Todas', q = '';
+
+  function coincide(p){ return !q || norm(p.sku).indexOf(q)>=0 || norm(p.desc).indexOf(q)>=0; }
+
+  function pintarKpis(){
+    var k = [
+      ['todos','','Total de cambios',items.length,'SKUs con precio distinto'],
+      ['promos','ama','En promoción',promos.length,cats.length+(cats.length===1?' categoría':' categorías')],
+      ['bajaron','ver','Bajaron',bajaron.length,'sin contar promociones'],
+      ['subieron','roj','Subieron',subieron.length,'sin contar promociones']
+    ];
+    $('kpis').innerHTML = k.map(function(x){
+      return '<div class="card kpi '+x[1]+(vista===x[0]?' on':'')+'" data-vista="'+x[0]+'"><div class="lbl">'+x[2]+'</div><div class="val num">'+x[3]+'</div><div class="pie">'+x[4]+'</div></div>';
+    }).join('');
+    $('chipsVista').innerHTML = [['todos','Todo'],['promos','Promociones'],['bajaron','Bajaron'],['subieron','Subieron']].map(function(x){
+      return '<button class="'+(vista===x[0]?'on':'')+'" data-vista="'+x[0]+'">'+x[1]+'</button>';
+    }).join('');
+  }
+
+  function celdaSku(p, conTag){
+    return '<td><span class="mono"><b>'+esc(p.sku)+'</b></span>'+(conTag&&p.promo?'<span class="tagpromo">PROMO</span>':'')+
+      (p.desc?'<br><small class="gris">'+esc(p.desc)+'</small>':'')+
+      (p.fecha?'<br><small class="gris">Cambió: '+esc(p.fecha)+'</small>':'')+'</td>';
+  }
+  function celdaDif(p){
+    var s = p.dif>0?'+':'−';
+    return '<td class="r p"><span class="dif num '+p.dir+'">'+s+m(Math.abs(p.dif))+' <small>('+s+Math.abs(p.pct).toFixed(p.pct%1&&Math.abs(p.pct)<10?1:0)+'%)</small></span></td>';
+  }
+  function tabla(L, titDif){
+    return '<div class="scroll"><table><tr><th>SKU</th><th class="r">$ Antes</th><th class="r">$ Actual</th><th class="r">'+titDif+'</th></tr>'+
+      L.map(function(p){
+        return '<tr>'+celdaSku(p)+'<td class="r p tachado num">'+m(p.antes)+'</td><td class="r p num"><b>'+m(p.ahora)+'</b></td>'+celdaDif(p)+'</tr>';
+      }).join('')+'</table></div>';
+  }
+  function caja(color, txtColor, titulo, L, titDif, vacio){
+    var V = L.filter(coincide);
+    return '<div class="caja" style="border-color:'+color+'"><div class="ph"><span class="badge" style="background:'+color+';color:'+txtColor+'">'+esc(titulo).toUpperCase()+'</span><span>'+V.length+' artículos</span></div>'+
+      (V.length ? tabla(V, titDif) : '<div class="vacio">'+(q?'Sin coincidencias':vacio)+'</div>')+'</div>';
+  }
+
+  function pintarChipsPromo(){
+    $('chipsPromo').innerHTML = cats.length>1 ? ['Todas'].concat(cats).map(function(k){
+      return '<button class="'+(k===filtroCat?'on':'')+'" data-cat="'+esc(k)+'">'+esc(k)+'</button>';
+    }).join('') : '';
+  }
+  function pintarPromos(){
+    var h = '';
+    cats.forEach(function(k,ci){
+      if(filtroCat!=='Todas' && filtroCat!==k) return;
+      var col = COLORES[ci%COLORES.length];
+      h += caja(col, col==='#f5c400'?'#111':'#fff', k, promos.filter(function(p){return p.cat===k}), '$ Ahorro', 'Sin artículos');
+    });
+    $('promos').innerHTML = h || '<div class="card vacio">Sin promociones esta semana</div>';
+  }
+  function pintarCambios(){
+    $('cajaBajaron').innerHTML = caja('#16a34a','#fff','▼ Bajaron de precio', bajaron, 'Diferencia', 'Ningún producto bajó de precio');
+    $('cajaSubieron').innerHTML = caja('#e0312b','#fff','▲ Subieron de precio', subieron, 'Diferencia', 'Ningún producto subió de precio');
+  }
+  function aplicarVista(){
+    $('bloquePromos').classList.toggle('oculto', !(vista==='todos'||vista==='promos'));
+    $('bloqueCambios').classList.toggle('oculto', vista==='promos');
+    $('cajaBajaron').classList.toggle('oculto', vista==='subieron');
+    $('cajaSubieron').classList.toggle('oculto', vista==='bajaron');
+    document.querySelector('.grid2').style.gridTemplateColumns = (vista==='bajaron'||vista==='subieron') ? '1fr' : '';
+  }
+  function todo(){ pintarKpis(); pintarChipsPromo(); pintarPromos(); pintarCambios(); aplicarVista(); }
+
+  function cambiarVista(e){ var b=e.target.closest('[data-vista]'); if(!b) return; vista=b.dataset.vista; todo(); }
+  $('kpis').addEventListener('click', cambiarVista);
+  $('chipsVista').addEventListener('click', cambiarVista);
+  $('chipsPromo').addEventListener('click',function(e){var b=e.target.closest('button'); if(!b) return; filtroCat=b.dataset.cat; pintarChipsPromo(); pintarPromos()});
+  $('buscar').addEventListener('input',function(){ q = norm(this.value); pintarPromos(); pintarCambios(); });
+
+  todo();
+})();
+</script>
+</body>
+</html>
