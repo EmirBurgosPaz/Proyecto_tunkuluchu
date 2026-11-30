@@ -168,7 +168,7 @@ cython_debug/
 #.idea/
 
 # Ruff stuff:
-.ruff_cache/
+.ruff_cache
 
 # PyPI configuration file
 .pypirc
@@ -181,3 +181,5 @@ cython_debug/
 .cursorindexingignore
 
 *.xlsx
+
+*/cambios_precio.html
