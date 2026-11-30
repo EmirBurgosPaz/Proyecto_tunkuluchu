@@ -44,5 +44,3 @@ El HTML muestra los SKUs cuyo precio cambió en la última semana, separados en 
 
 
 **Full Changelog**: https://github.com/EmirBurgosPaz/Proyecto_tunkuluchu/compare/v0.0.1...v0.1.0
-
-}
