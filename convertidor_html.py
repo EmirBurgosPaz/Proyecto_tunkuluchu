@@ -19,6 +19,7 @@ import json
 import sys
 import unicodedata
 from pathlib import Path
+from update_files import refresh_all_connections
 
 try:
     import openpyxl
@@ -139,11 +140,12 @@ def main():
     ap.add_argument("--json", action="store_true", help="Genera ademas datos.json")
     ap.add_argument("--salida", default="salida", help="Carpeta de salida (por defecto: salida)")
     a = ap.parse_args()
-
+    
     ruta_pl = AQUI / "plantilla_cambios.html"
     if not ruta_pl.exists():
         sys.exit(f"ERROR: falta {ruta_pl.name} junto al convertidor.")
     datos = leer(a.excel)
+    refresh_all_connections(AQUI/a.excel)
     out = Path(a.salida)
     out.mkdir(parents=True, exist_ok=True)
 
