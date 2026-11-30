@@ -79,12 +79,12 @@ pip install openpyxl
 python convertidor.py datos_tarjeta_asesor.xlsx --por-asesor --json
 ```
 
-Deja los archivos en la carpeta `salida/`. `--por-asesor` genera un archivo por asesor y `--json` genera `datos.json` (por si algún día lo publicas en un servidor en lugar de mandar el archivo).
+Deja los archivos en la carpeta `salida/`. `--por-asesor` genera un archivo por asesor y `--json` genera `datos.json`.
 
 ## Sobre la seguridad de los datos de crédito
 
-- El HTML **no tiene contraseña**: quien tenga el archivo puede verlo. Por eso conviene mandar **un archivo por asesor**.
-- Pide a los asesores borrar la versión anterior cuando reciban la nueva.
-- Si más adelante necesitas control de acceso real (contraseña, revocar acceso), el siguiente paso sería publicarlo en un servidor con usuario y contraseña, usando el `datos.json`.
+- El HTML **no tiene contraseña**: quien tenga el archivo puede verlo. 
 
 **Full Changelog**: https://github.com/EmirBurgosPaz/Open_Source_Project_Manager/compare/v0.0.0...v0.1.0
+
+*** Read me estructurado con Claude
