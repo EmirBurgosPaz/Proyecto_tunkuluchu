@@ -1,6 +1,6 @@
 # Proyecto_tunkuluchu
 
-Version 0.0.0
+Version 0.0.1
 
 # Tarjeta del Asesor: guía rápida
 
