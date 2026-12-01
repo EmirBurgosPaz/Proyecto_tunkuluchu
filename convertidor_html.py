@@ -20,6 +20,7 @@ import sys
 import unicodedata
 import logging
 import openpyxl
+import datetime as dt
 
 from pathlib import Path
 from update_files import refresh_all_connections
@@ -41,6 +42,18 @@ DATA_HARDCODED = "/*__DATOS__*/"
 MARCADOR_PROMO = {"si", "s", "x", "1", "true", "verdadero", "yes", "y", "promo", "promocion"}
 avisos = []
 
+def a_fecha(v):
+    if isinstance(v, dt.datetime):
+        return v.date()
+    if isinstance(v, dt.date):
+        return v
+    s = texto(v).split(" ")[0]
+    for f in ("%d/%m/%Y", "%Y-%m-%d", "%d-%m-%Y", "%d/%m/%y"):
+        try:
+            return dt.datetime.strptime(s, f).date()
+        except ValueError:
+            pass
+    return None
 
 def clave(texto):
     """'Precio_Antes ' -> 'precioantes' (tolera acentos, espacios y mayusculas)."""
@@ -97,7 +110,7 @@ def numero(v, fila, col):
         return 0
 
 
-def leer(ruta):
+def leer(ruta, desde=None):
     wb = openpyxl.load_workbook(ruta, data_only=True)
 
     empresa, actualizado, periodo = "", "", ""
@@ -122,6 +135,13 @@ def leer(ruta):
         if sku in vistos:
             avisos.append(f"Hoja Cambios, fila {fl}: el SKU '{sku}' esta repetido.")
         vistos.add(sku)
+        if desde:
+            fc = a_fecha(f.get("fechacambio"))
+            if fc is None:
+                avisos.append(f"Hoja Cambios, fila {fl}: {sku} no tiene Fecha_Cambio valida; no se incluyo (usaste --desde).")
+                continue
+            if fc < desde:
+                continue
         antes = numero(f.get("precioantes"), fl, "Precio_Antes")
         ahora = numero(f.get("precioactual"), fl, "Precio_Actual")
         if antes == ahora:
@@ -144,19 +164,30 @@ def generar_html(plantilla, datos):
     return plantilla.replace(DATA_HARDCODED, js)
 
 
+
 def main():
     ap = argparse.ArgumentParser(description="Convierte el Excel de Cambios de Precio en HTML.")
     ap.add_argument("excel", help="Ruta del archivo .xlsx")
     ap.add_argument("--json", action="store_true", help="Genera ademas datos.json")
     ap.add_argument("--salida", default="salida", help="Carpeta de salida (por defecto: salida)")
-    a = ap.parse_args()
+    ap.add_argument("--desde", help="Solo SKUs con Fecha_Cambio igual o posterior a esta fecha")
+    input_user = ap.parse_args()
+
+    desde = None
+    if input_user.desde:
+        desde = a_fecha(input_user.desde)
+        if desde is None:
+            sys.exit(f"ERROR: no entendi la fecha '{input_user.desde}'. Usa DD/MM/AAAA.")
     
     ruta_pl = PATH_ORIGEN / "plantilla_cambios.html"
     if not ruta_pl.exists():
         sys.exit(f"ERROR: falta {ruta_pl.name} junto al convertidor.")
-    datos = leer(a.excel)
-    refresh_all_connections(PATH_ORIGEN/a.excel)
-    out = Path(a.salida)
+    datos = leer(input_user.excel, desde)
+    if desde and not datos["periodo"]:
+        datos["periodo"] = "Cambios desde el " + desde.strftime("%d/%m/%Y")
+
+    refresh_all_connections(PATH_ORIGEN/input_user.excel)
+    out = Path(input_user.salida)
     out.mkdir(parents=True, exist_ok=True)
 
     f = out / "cambios_precio.html"
@@ -165,7 +196,7 @@ def main():
     sube = sum(1 for p in it if not p["promo"] and p["ahora"] > p["antes"])
     baja = sum(1 for p in it if not p["promo"] and p["ahora"] < p["antes"])
     logger.info(f"OK  {f}  ({len(it)} SKUs: {baja} bajaron, {sube} subieron, {len(it) - sube - baja} en promocion)")
-    if a.json:
+    if input_user.json:
         (out / "datos.json").write_text(json.dumps(datos, ensure_ascii=False, indent=2), encoding="utf-8")
         logger.info(f"OK  {out / 'datos.json'}")
     if avisos:
