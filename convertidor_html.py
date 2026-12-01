@@ -18,17 +18,27 @@ import datetime as dt
 import json
 import sys
 import unicodedata
+import logging
+import openpyxl
+
 from pathlib import Path
 from update_files import refresh_all_connections
 
-try:
-    import openpyxl
-except ImportError:
-    sys.exit("Falta la libreria openpyxl. Instalala con:  pip install openpyxl")
 
-AQUI = Path(__file__).resolve().parent
-MARCA = "/*__DATOS__*/"
-SI = {"si", "s", "x", "1", "true", "verdadero", "yes", "y", "promo", "promocion"}
+logging.basicConfig(
+    level=logging.DEBUG,
+    format="%(asctime)s - %(levelname)s - %(message)s",
+    handlers=[
+        logging.FileHandler("app.log", encoding="utf-8"),  # al archivo
+        logging.StreamHandler(),                          # a la terminal
+    ],
+    force=True,
+)
+logger = logging.getLogger(__name__)
+
+PATH_ORIGEN = Path(__file__).resolve().parent
+DATA_HARDCODED = "/*__DATOS__*/"
+MARCADOR_PROMO = {"si", "s", "x", "1", "true", "verdadero", "yes", "y", "promo", "promocion"}
 avisos = []
 
 
@@ -117,7 +127,7 @@ def leer(ruta):
         if antes == ahora:
             avisos.append(f"Hoja Cambios, fila {fl}: {sku} tiene el mismo precio antes y ahora; no se incluyo.")
             continue
-        promo = clave(f.get("promocion")) in SI
+        promo = clave(f.get("promocion")) in MARCADOR_PROMO
         if promo and ahora > antes:
             avisos.append(f"Hoja Cambios, fila {fl}: {sku} esta marcado como promocion pero SUBIO de precio.")
         items.append({
@@ -131,7 +141,7 @@ def leer(ruta):
 
 def generar_html(plantilla, datos):
     js = json.dumps(datos, ensure_ascii=False).replace("</", "<\\/")
-    return plantilla.replace(MARCA, js)
+    return plantilla.replace(DATA_HARDCODED, js)
 
 
 def main():
@@ -141,11 +151,11 @@ def main():
     ap.add_argument("--salida", default="salida", help="Carpeta de salida (por defecto: salida)")
     a = ap.parse_args()
     
-    ruta_pl = AQUI / "plantilla_cambios.html"
+    ruta_pl = PATH_ORIGEN / "plantilla_cambios.html"
     if not ruta_pl.exists():
         sys.exit(f"ERROR: falta {ruta_pl.name} junto al convertidor.")
     datos = leer(a.excel)
-    refresh_all_connections(AQUI/a.excel)
+    refresh_all_connections(PATH_ORIGEN/a.excel)
     out = Path(a.salida)
     out.mkdir(parents=True, exist_ok=True)
 
@@ -154,14 +164,16 @@ def main():
     it = datos["items"]
     sube = sum(1 for p in it if not p["promo"] and p["ahora"] > p["antes"])
     baja = sum(1 for p in it if not p["promo"] and p["ahora"] < p["antes"])
-    print(f"OK  {f}  ({len(it)} SKUs: {baja} bajaron, {sube} subieron, {len(it) - sube - baja} en promocion)")
+    logger.info(f"OK  {f}  ({len(it)} SKUs: {baja} bajaron, {sube} subieron, {len(it) - sube - baja} en promocion)")
     if a.json:
         (out / "datos.json").write_text(json.dumps(datos, ensure_ascii=False, indent=2), encoding="utf-8")
-        print(f"OK  {out / 'datos.json'}")
+        logger.info(f"OK  {out / 'datos.json'}")
     if avisos:
-        print("\nREVISA ESTOS AVISOS:")
+        print("\n")
+        logger.warning("REVISA ESTOS AVISOS:")
         for x in avisos:
-            print("  - " + x)
+            logger.debug("  - " + x)
+
 
 
 if __name__ == "__main__":
