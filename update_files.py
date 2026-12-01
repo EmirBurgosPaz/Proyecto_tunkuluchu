@@ -109,7 +109,7 @@ def refresh_all_connections(file_path: str, retry_wait: int = REFRESH_WAIT_SECON
 
     matar_excel_total()
 
-    print(file_path)
+    logger.info(file_path)
 
     excel = None
     wb = None
