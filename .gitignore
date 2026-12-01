@@ -182,4 +182,4 @@ cython_debug/
 
 *.xlsx
 
-*/cambios_precio.html
+salida/
