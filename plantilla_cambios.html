@@ -184,7 +184,7 @@
       var col = COLORES[ci%COLORES.length];
       h += caja(col, col==='#f5c400'?'#111':'#fff', k, promos.filter(function(p){return p.cat===k}), '$ Ahorro', 'Sin artículos');
     });
-    $('promos').innerHTML = h || '<div class="card vacio">Sin promociones esta semana</div>';
+    $('promos').innerHTML = h || '<div class=\"card vacio\" style=\"grid-column:1/-1\">Sin promociones esta semana<\/div>';
   }
   function pintarCambios(){
     $('cajaBajaron').innerHTML = caja('#16a34a','#fff','▼ Bajaron de precio', bajaron, 'Diferencia', 'Ningún producto bajó de precio');
