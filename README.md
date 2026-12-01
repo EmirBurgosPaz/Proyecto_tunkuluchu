@@ -1,4 +1,4 @@
-# Proyecto_tunkuluchu (Version 0.4.0)
+# Proyecto_tunkuluchu (Version 0.5.0)
 
 # Cambios de Precio semanales
 
@@ -44,4 +44,4 @@ El modulo de update_files.py nos permite actualizar los datos de manera automati
 
 **Punto importante, debido al excel y sus errores extraños, el modulo cierra cualquier instancia de excel abierto**
 
-**Full Changelog**: https://github.com/EmirBurgosPaz/Proyecto_tunkuluchu/compare/v0.0.1...v0.4.0
+**Full Changelog**: https://github.com/EmirBurgosPaz/Proyecto_tunkuluchu/compare/v0.0.1...v0.5.0
