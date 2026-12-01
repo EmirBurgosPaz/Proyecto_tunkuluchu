@@ -190,7 +190,7 @@ def main():
     out = Path(input_user.salida)
     out.mkdir(parents=True, exist_ok=True)
 
-    f = out / "cambios_precio.html"
+    f = out / "Bitacora_precios.html"
     f.write_text(generar_html(ruta_pl.read_text(encoding="utf-8"), datos), encoding="utf-8")
     it = datos["items"]
     sube = sum(1 for p in it if not p["promo"] and p["ahora"] > p["antes"])
