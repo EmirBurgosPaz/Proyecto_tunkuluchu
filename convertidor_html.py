@@ -1,13 +1,18 @@
 #!/usr/bin/env python3
-"""
+r"""
 Convertidor Excel -> Cambios de Precio (HTML autocontenido)
 
 Uso:
     py.exe .\convertidor_html.py datos_cambios_precio.xlsx
     py.exe .\convertidor_html.py datos_cambios_precio.xlsx --json
+    py.exe .\convertidor_html.py datos_cambios_precio.xlsx reporte_diciembre
+        (el segundo dato es el nombre del HTML; si no lo pones se llama Bitacora_precios.html)
+    py.exe .\convertidor_html.py datos_cambios_precio.xlsx --desde 01/12/2026
+    py.exe .\convertidor_html.py datos_cambios_precio.xlsx --no-abrir
+        (al terminar abre el HTML en el navegador; --no-abrir lo evita)
 
 Genera en la carpeta "salida/":
-    cambios_precio.html   -> un solo archivo con todos los datos (se abre sin internet)
+    Bitacora_precios.html -> un solo archivo con todos los datos (se abre sin internet)
     datos.json            -> (con --json) los datos sueltos
 
 Requisito unico: pip install openpyxl
@@ -19,6 +24,7 @@ import json
 import sys
 import unicodedata
 import logging
+import webbrowser
 import openpyxl
 import datetime as dt
 
@@ -40,6 +46,7 @@ logger = logging.getLogger(__name__)
 PATH_ORIGEN = Path(__file__).resolve().parent
 DATA_HARDCODED = "/*__DATOS__*/"
 MARCADOR_PROMO = {"si", "s", "x", "1", "true", "verdadero", "yes", "y", "promo", "promocion"}
+NOMBRE_DEFAULT = "Bitacora_precios"
 avisos = []
 
 def a_fecha(v):
@@ -144,8 +151,11 @@ def leer(ruta, desde=None):
                 continue
         antes = numero(f.get("precioantes"), fl, "Precio_Antes")
         ahora = numero(f.get("precioactual"), fl, "Precio_Actual")
-        if antes == ahora:
-            avisos.append(f"Hoja Cambios, fila {fl}: {sku} tiene el mismo precio antes y ahora; no se incluyo.")
+        # NUEVO: mismo precio solo se incluye si Direccion = REGRESO (cambio en el mes y volvio)
+        regreso = antes == ahora
+        if regreso and "regres" not in clave(f.get("direccion")):
+            avisos.append(f"Hoja Cambios, fila {fl}: {sku} tiene el mismo precio antes y ahora; no se incluyo "
+                          "(si cambio en el mes y regreso, pon REGRESO en Direccion).")
             continue
         promo = clave(f.get("promocion")) in MARCADOR_PROMO
         if promo and ahora > antes:
@@ -153,7 +163,8 @@ def leer(ruta, desde=None):
         items.append({
             "sku": sku, "desc": texto(f.get("descripcion")),
             "antes": antes, "ahora": ahora, "fecha": texto(f.get("fechacambio")),
-            "promo": promo, "cat": (texto(f.get("categoriapromo")) or "Promoción") if promo else "",
+            "promo": promo, "regreso": regreso,
+            "cat": (texto(f.get("categoriapromo")) or "Promoción") if promo else "",
         })
 
     return {"empresa": empresa, "actualizado": actualizado, "periodo": periodo, "items": items}
@@ -168,8 +179,11 @@ def generar_html(plantilla, datos):
 def main():
     ap = argparse.ArgumentParser(description="Convierte el Excel de Cambios de Precio en HTML.")
     ap.add_argument("excel", help="Ruta del archivo .xlsx")
+    ap.add_argument("nombre", nargs="?", default=NOMBRE_DEFAULT,
+                    help=f"Nombre del HTML de salida (opcional, por defecto: {NOMBRE_DEFAULT})")
     ap.add_argument("--json", action="store_true", help="Genera ademas datos.json")
     ap.add_argument("--salida", default="salida", help="Carpeta de salida (por defecto: salida)")
+    ap.add_argument("--no-abrir", action="store_true", help="No abrir el HTML en el navegador al terminar")
     ap.add_argument("--desde", help="Solo SKUs con Fecha_Cambio igual o posterior a esta fecha")
     input_user = ap.parse_args()
 
@@ -178,24 +192,32 @@ def main():
         desde = a_fecha(input_user.desde)
         if desde is None:
             sys.exit(f"ERROR: no entendi la fecha '{input_user.desde}'. Usa DD/MM/AAAA.")
-    
+
     ruta_pl = PATH_ORIGEN / "plantilla_cambios.html"
     if not ruta_pl.exists():
         sys.exit(f"ERROR: falta {ruta_pl.name} junto al convertidor.")
+
+    # Se refresca ANTES de leer, para que el HTML lleve los datos ya actualizados
+    refresh_all_connections(PATH_ORIGEN/input_user.excel)
     datos = leer(input_user.excel, desde)
     if desde and not datos["periodo"]:
         datos["periodo"] = "Cambios desde el " + desde.strftime("%d/%m/%Y")
 
-    refresh_all_connections(PATH_ORIGEN/input_user.excel)
     out = Path(input_user.salida)
     out.mkdir(parents=True, exist_ok=True)
 
-    f = out / "Bitacora_precios.html"
+    nombre = input_user.nombre.strip() or NOMBRE_DEFAULT
+    if not nombre.lower().endswith((".html", ".htm")):
+        nombre += ".html"
+    f = Path(nombre) if Path(nombre).parent != Path(".") else out / nombre
+    f.parent.mkdir(parents=True, exist_ok=True)
     f.write_text(generar_html(ruta_pl.read_text(encoding="utf-8"), datos), encoding="utf-8")
     it = datos["items"]
     sube = sum(1 for p in it if not p["promo"] and p["ahora"] > p["antes"])
     baja = sum(1 for p in it if not p["promo"] and p["ahora"] < p["antes"])
-    logger.info(f"OK  {f}  ({len(it)} SKUs: {baja} bajaron, {sube} subieron, {len(it) - sube - baja} en promocion)")
+    reg = sum(1 for p in it if not p["promo"] and p["regreso"])
+    logger.info(f"OK  {f}  ({len(it)} SKUs: {baja} bajaron, {sube} subieron, {reg} regresaron, "
+                f"{len(it) - sube - baja - reg} en promocion)")
     if input_user.json:
         (out / "datos.json").write_text(json.dumps(datos, ensure_ascii=False, indent=2), encoding="utf-8")
         logger.info(f"OK  {out / 'datos.json'}")
@@ -204,6 +226,13 @@ def main():
         logger.warning("REVISA ESTOS AVISOS:")
         for x in avisos:
             logger.debug("  - " + x)
+
+    if not input_user.no_abrir:
+        try:
+            webbrowser.open(f.resolve().as_uri())
+            logger.info(f"Abriendo {f.name} en el navegador")
+        except Exception as e:
+            logger.warning(f"No se pudo abrir el navegador ({e}). Abre a mano: {f.resolve()}")
 
 
 

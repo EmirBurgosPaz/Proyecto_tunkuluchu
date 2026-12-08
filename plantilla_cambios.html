@@ -22,7 +22,7 @@
   main{max-width:1200px;margin:0 auto;padding:16px}
   .card{background:var(--blanco);border:1px solid var(--borde);border-radius:var(--rad);padding:14px}
   .badge{display:inline-block;border-radius:999px;padding:2px 9px;font-size:11px;font-weight:700}
-  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px}
   .kpi{cursor:pointer;transition:.15s}
   .kpi:hover{transform:translateY(-1px)}
   .kpi.on{outline:3px solid var(--neg)}
@@ -63,6 +63,9 @@
   .vacio{color:var(--gris);text-align:center;padding:16px;font-size:13px}
   footer{text-align:center;color:var(--gris);font-size:12px;padding:20px}
   .oculto{display:none!important}
+  .kpi.gri{background:#f1f2f4;border-color:#c9cbd0}.kpi.gri .val{color:#374151}
+  .dif.igual{border-color:#9ca3af;color:#374151;background:#f1f2f4}
+  #cajaRegreso{margin-top:14px}
   @media (max-width:900px){.kpis{grid-template-columns:1fr 1fr}.grid2{grid-template-columns:1fr}}
   @media (max-width:420px){.grid{grid-template-columns:1fr}.kpi .val{font-size:24px}}
   @media print{
@@ -94,11 +97,12 @@
   </div>
 
   <div id="bloqueCambios">
-    <div class="sec"><h2>Cambios de precio de la semana</h2><small>Precio de mayoreo · ordenado por % de cambio</small></div>
+    <div class="sec"><h2>Cambios de precio</h2><small>Precio de mayoreo · ordenado por % de cambio</small></div>
     <section class="grid2">
       <div id="cajaBajaron"></div>
       <div id="cajaSubieron"></div>
     </section>
+    <div id="cajaRegreso"></div>
   </div>
 
   <footer>Información para uso interno · Datos actualizados: <b id="actualizado2"></b></footer>
@@ -123,12 +127,13 @@
   var items = (D.items||[]).map(function(p){
     var dif = (+p.ahora||0)-(+p.antes||0);
     p.dif = dif; p.pct = +p.antes>0 ? dif/p.antes*100 : 0;
-    p.dir = dif>0 ? 'sube' : 'baja';
+    p.dir = dif>0 ? 'sube' : (dif<0 ? 'baja' : 'igual');
     return p;
   });
   var promos = items.filter(function(p){return p.promo});
   var bajaron = items.filter(function(p){return !p.promo && p.dir==='baja'});
   var subieron = items.filter(function(p){return !p.promo && p.dir==='sube'});
+  var regresaron = items.filter(function(p){return !p.promo && p.dir==='igual'});
   var cats = []; promos.forEach(function(p){ if(cats.indexOf(p.cat)<0) cats.push(p.cat) });  // orden del Excel
   var porPct = function(a,b){return Math.abs(b.pct)-Math.abs(a.pct)};
   bajaron.sort(porPct); subieron.sort(porPct); promos.sort(porPct);
@@ -138,15 +143,16 @@
 
   function pintarKpis(){
     var k = [
-      ['todos','','Total de cambios',items.length,'SKUs con precio distinto'],
+      ['todos','','Total de cambios',items.length,'SKUs que cambiaron'],
       ['promos','ama','En promoción',promos.length,cats.length+(cats.length===1?' categoría':' categorías')],
       ['bajaron','ver','Bajaron',bajaron.length,'sin contar promociones'],
       ['subieron','roj','Subieron',subieron.length,'sin contar promociones']
     ];
+    if(regresaron.length) k.push(['regresaron','gri','Regresaron',regresaron.length,'cambiaron y volvieron al mismo precio']);
     $('kpis').innerHTML = k.map(function(x){
       return '<div class="card kpi '+x[1]+(vista===x[0]?' on':'')+'" data-vista="'+x[0]+'"><div class="lbl">'+x[2]+'</div><div class="val num">'+x[3]+'</div><div class="pie">'+x[4]+'</div></div>';
     }).join('');
-    $('chipsVista').innerHTML = [['todos','Todo'],['promos','Promociones'],['bajaron','Bajaron'],['subieron','Subieron']].map(function(x){
+    $('chipsVista').innerHTML = [['todos','Todo'],['promos','Promociones'],['bajaron','Bajaron'],['subieron','Subieron']].concat(regresaron.length?[['regresaron','Regresaron']]:[]).map(function(x){
       return '<button class="'+(vista===x[0]?'on':'')+'" data-vista="'+x[0]+'">'+x[1]+'</button>';
     }).join('');
   }
@@ -157,6 +163,7 @@
       (p.fecha?'<br><small class="gris">Cambió: '+esc(p.fecha)+'</small>':'')+'</td>';
   }
   function celdaDif(p){
+    if(p.dir==='igual') return '<td class="r p"><span class="dif igual">Mismo precio</span></td>';
     var s = p.dif>0?'+':'−';
     return '<td class="r p"><span class="dif num '+p.dir+'">'+s+m(Math.abs(p.dif))+' <small>('+s+Math.abs(p.pct).toFixed(p.pct%1&&Math.abs(p.pct)<10?1:0)+'%)</small></span></td>';
   }
@@ -184,17 +191,19 @@
       var col = COLORES[ci%COLORES.length];
       h += caja(col, col==='#f5c400'?'#111':'#fff', k, promos.filter(function(p){return p.cat===k}), '$ Ahorro', 'Sin artículos');
     });
-    $('promos').innerHTML = h || '<div class=\"card vacio\" style=\"grid-column:1/-1\">Sin promociones esta semana<\/div>';
+    $('promos').innerHTML = h || '<div class="card vacio" style="grid-column:1/-1">Sin promociones esta semana</div>';
   }
   function pintarCambios(){
     $('cajaBajaron').innerHTML = caja('#16a34a','#fff','▼ Bajaron de precio', bajaron, 'Diferencia', 'Ningún producto bajó de precio');
     $('cajaSubieron').innerHTML = caja('#e0312b','#fff','▲ Subieron de precio', subieron, 'Diferencia', 'Ningún producto subió de precio');
+    $('cajaRegreso').innerHTML = regresaron.length ? caja('#6b7280','#fff','↺ Cambiaron y regresaron al mismo precio', regresaron, 'Diferencia', '') : '';
   }
   function aplicarVista(){
     $('bloquePromos').classList.toggle('oculto', !(vista==='todos'||vista==='promos'));
     $('bloqueCambios').classList.toggle('oculto', vista==='promos');
-    $('cajaBajaron').classList.toggle('oculto', vista==='subieron');
-    $('cajaSubieron').classList.toggle('oculto', vista==='bajaron');
+    $('cajaBajaron').classList.toggle('oculto', vista==='subieron'||vista==='regresaron');
+    $('cajaSubieron').classList.toggle('oculto', vista==='bajaron'||vista==='regresaron');
+    $('cajaRegreso').classList.toggle('oculto', vista==='bajaron'||vista==='subieron');
     document.querySelector('.grid2').style.gridTemplateColumns = (vista==='bajaron'||vista==='subieron') ? '1fr' : '';
   }
   function todo(){ pintarKpis(); pintarChipsPromo(); pintarPromos(); pintarCambios(); aplicarVista(); }
